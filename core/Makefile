@@ -2531,6 +2531,11 @@ recovery_sepolicy := \
 # SELinux files
 IGNORE_RECOVERY_SEPOLICY := $(patsubst $(TARGET_RECOVERY_OUT)/%,--exclude=/%,$(recovery_sepolicy))
 
+# Optional paths relative to the recovery root which a device supplies itself.
+# Preserve these overlays when the baseline ramdisk contains conflicting links;
+# all other baseline entries keep their normal rsync behaviour.
+IGNORE_RECOVERY_ROOT_PATHS := $(addprefix --exclude=/root/,$(BOARD_RECOVERY_ROOT_RSYNC_EXCLUDE))
+
 # if building multiple boot images from multiple kernels, use the first kernel listed
 # for the recovery image
 recovery_kernel := $(INSTALLED_RECOVERY_KERNEL_TARGET)
@@ -2827,7 +2832,7 @@ $(INTERNAL_RECOVERY_RAMDISK_FILES_TIMESTAMP): $(MKBOOTFS) \
 	mkdir -p $(TARGET_RECOVERY_ROOT_OUT)/sdcard $(TARGET_RECOVERY_ROOT_OUT)/tmp
 	# Copying baseline ramdisk...
 	# Use rsync because "cp -Rf" fails to overwrite broken symlinks on Mac.
-	rsync -a --exclude=sdcard $(IGNORE_RECOVERY_SEPOLICY) $(IGNORE_CACHE_LINK) $(TARGET_ROOT_OUT) $(TARGET_RECOVERY_OUT)
+	rsync -a --exclude=sdcard $(IGNORE_RECOVERY_SEPOLICY) $(IGNORE_CACHE_LINK) $(IGNORE_RECOVERY_ROOT_PATHS) $(TARGET_ROOT_OUT) $(TARGET_RECOVERY_OUT)
 	# Modifying ramdisk contents...
 
 # Darth9
