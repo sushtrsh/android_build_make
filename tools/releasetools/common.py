@@ -833,6 +833,7 @@ class RamdiskFormat(object):
   LZ4 = 1
   GZ = 2
   XZ = 3
+  ZSTD = 4
 
 
 def GetRamdiskFormat(info_dict):
@@ -840,6 +841,8 @@ def GetRamdiskFormat(info_dict):
     ramdisk_format = RamdiskFormat.LZ4
   elif info_dict.get('xz_ramdisks') == 'true':
     ramdisk_format = RamdiskFormat.XZ
+  elif info_dict.get('zstd_ramdisks') == 'true':
+    ramdisk_format = RamdiskFormat.ZSTD
   else:
     ramdisk_format = RamdiskFormat.GZ
   return ramdisk_format
@@ -1718,8 +1721,11 @@ def _MakeRamdisk(sourcedir, fs_config_file=None,
              stdout=ramdisk_img.file.fileno())
   elif ramdisk_format == RamdiskFormat.GZ:
     p2 = Run(["gzip"], stdin=p1.stdout, stdout=ramdisk_img.file.fileno())
+  elif ramdisk_format == RamdiskFormat.ZSTD:
+    p2 = Run(["zstd", "-q", "-c", "-T0", "-19"], stdin=p1.stdout,
+             stdout=ramdisk_img.file.fileno())
   else:
-    raise ValueError("Only support lz4, xz, or gzip ramdisk format.")
+    raise ValueError("Only support lz4, xz, gzip, or zstd ramdisk format.")
 
   p2.wait()
   p1.wait()
@@ -4168,8 +4174,14 @@ def GetBootImageBuildProp(boot_img, ramdisk_format=RamdiskFormat.LZ4):
           p2 = Run(['xz', '-d'], stdin=input_stream.fileno(),
                    stdout=output_stream.fileno())
           p2.wait()
+    elif ramdisk_format == RamdiskFormat.ZSTD:
+      with open(ramdisk, 'rb') as input_stream:
+        with open(uncompressed_ramdisk, 'wb') as output_stream:
+          p2 = Run(['zstd', '-d', '-q', '-c'], stdin=input_stream.fileno(),
+                   stdout=output_stream.fileno())
+          p2.wait()
     else:
-      logger.error('Only support lz4, xz, or gzip ramdisk format.')
+      logger.error('Only support lz4, xz, gzip, or zstd ramdisk format.')
       return None
 
     abs_uncompressed_ramdisk = os.path.abspath(uncompressed_ramdisk)

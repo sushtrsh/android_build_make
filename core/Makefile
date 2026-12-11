@@ -1098,6 +1098,10 @@ else ifeq ($(BOARD_RAMDISK_USE_LZMA),true)
 COMPRESSION_COMMAND_DEPS := $(LZMA)
 COMPRESSION_COMMAND := $(LZMA) -f -c
 RAMDISK_EXT := .lz
+else ifeq ($(BOARD_RAMDISK_USE_ZSTD),true)
+COMPRESSION_COMMAND_DEPS := $(ZSTD)
+COMPRESSION_COMMAND := $(ZSTD) -q -c -T0 -19
+RAMDISK_EXT := .zst
 else
 COMPRESSION_COMMAND_DEPS := $(GZIP)
 COMPRESSION_COMMAND := $(GZIP)
@@ -6090,6 +6094,9 @@ ifeq ($(BOARD_RAMDISK_USE_XZ),true)
 endif
 ifeq ($(BOARD_RAMDISK_USE_LZMA),true)
 	echo "lzma_ramdisks=true" >> $@
+endif
+ifeq ($(BOARD_RAMDISK_USE_ZSTD),true)
+	echo "zstd_ramdisks=true" >> $@
 endif
 ifneq ($(INSTALLED_VENDOR_BOOTIMAGE_TARGET),)
 	echo "vendor_boot=true" >> $@
